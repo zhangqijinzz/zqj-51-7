@@ -538,7 +538,7 @@ export default function PricingCalc() {
                             const newIds = isSelected
                               ? activeBundleData.productIds.filter((id) => id !== product.id)
                               : [...activeBundleData.productIds, product.id];
-                            if (newIds.length >= 2 || isSelected) {
+                            if (newIds.length >= 2 && newIds.length <= 4) {
                               updateBundle(activeBundleData.id, { productIds: newIds });
                             }
                           }}

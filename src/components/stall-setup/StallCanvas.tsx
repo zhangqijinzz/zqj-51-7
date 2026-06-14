@@ -128,11 +128,21 @@ export default function StallCanvas({ onAddItem }: Props) {
 
         {item.type === 'bundle' && (() => {
           const bundle = bundles.find((b) => b.id === item.bundleId);
+          const isValid = bundle && bundle.productIds.length >= 2 && bundle.productIds.length <= 4;
           const bundleProducts = bundle
             ? bundle.productIds
                 .map((pid) => products.find((p) => p.id === pid))
                 .filter(Boolean) as Product[]
             : [];
+          if (!isValid) {
+            return (
+              <div className="w-full h-full bg-gray-100 rounded-xl border-2 border-gray-300 flex flex-col items-center justify-center shadow-md p-2">
+                <span className="text-2xl opacity-50">⚠️</span>
+                <p className="text-[10px] text-gray-500 text-center mt-1">套装已失效</p>
+                <p className="text-[8px] text-gray-400 text-center">请删除后重新添加</p>
+              </div>
+            );
+          }
           return (
             <div className="w-full h-full bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl border-2 border-purple-200 flex flex-col items-center justify-center shadow-md hover:shadow-lg transition-shadow p-2">
               <div className="flex items-center gap-0.5 mb-1">

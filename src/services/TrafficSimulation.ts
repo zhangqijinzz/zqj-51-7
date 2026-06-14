@@ -106,6 +106,8 @@ export class TrafficSimulation {
   }
 
   private static isBundleAvailable(bundle: ProductBundle, products: Product[]): boolean {
+    if (bundle.stock <= 0) return false;
+    if (bundle.productIds.length < 2 || bundle.productIds.length > 4) return false;
     return bundle.productIds.every((pid) => {
       const product = products.find((p) => p.id === pid);
       return product && product.stock > 0;
@@ -178,11 +180,18 @@ export class TrafficSimulation {
       remainingStock[p.id] = p.stock;
     });
 
+    const remainingBundleStock: Record<string, number> = {};
+    bundles.forEach((b) => {
+      remainingBundleStock[b.id] = b.stock;
+    });
+
     const canBuyBundle = (bundle: ProductBundle): boolean => {
+      if ((remainingBundleStock[bundle.id] || 0) <= 0) return false;
       return bundle.productIds.every((pid) => (remainingStock[pid] || 0) > 0);
     };
 
     const buyBundle = (bundle: ProductBundle) => {
+      remainingBundleStock[bundle.id] = (remainingBundleStock[bundle.id] || 0) - 1;
       bundle.productIds.forEach((pid) => {
         remainingStock[pid] = (remainingStock[pid] || 0) - 1;
       });

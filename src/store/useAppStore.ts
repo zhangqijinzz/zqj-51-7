@@ -99,15 +99,23 @@ export const useAppStore = create<AppState>()((set, get) => ({
     })),
 
   addBundle: (bundle: ProductBundle) =>
-    set((state) => ({
-      bundles: [...state.bundles, bundle],
-    })),
+    set((state) => {
+      if (bundle.productIds.length < 2 || bundle.productIds.length > 4) return state;
+      return {
+        bundles: [...state.bundles, bundle],
+      };
+    }),
 
   updateBundle: (id: string, updates: Partial<ProductBundle>) =>
     set((state) => ({
-      bundles: state.bundles.map((b) =>
-        b.id === id ? { ...b, ...updates } : b
-      ),
+      bundles: state.bundles.map((b) => {
+        if (b.id !== id) return b;
+        const updated = { ...b, ...updates };
+        if (updated.productIds && (updated.productIds.length < 2 || updated.productIds.length > 4)) {
+          return b;
+        }
+        return updated;
+      }),
     })),
 
   removeBundle: (id: string) =>

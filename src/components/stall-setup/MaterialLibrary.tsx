@@ -71,7 +71,9 @@ export default function MaterialLibrary({ onAddToCanvas }: Props) {
           <p className="text-[10px] mt-1">前往「定价」页面创建</p>
         </div>
       )}
-      {bundles.map((bundle: ProductBundle) => {
+      {bundles
+        .filter((b) => b.productIds.length >= 2 && b.productIds.length <= 4)
+        .map((bundle: ProductBundle) => {
         const savings = PricingService.getBundleSavingsPercentage(bundle, products);
         const bundleProducts = bundle.productIds
           .map((pid) => products.find((p) => p.id === pid))
