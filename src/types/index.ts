@@ -1,4 +1,4 @@
-export type StallItemType = 'product' | 'signboard' | 'lightstrip' | 'pricetag';
+export type StallItemType = 'product' | 'signboard' | 'lightstrip' | 'pricetag' | 'bundle';
 
 export interface StallItem {
   id: string;
@@ -13,6 +13,7 @@ export interface StallItem {
   color?: string;
   price?: number;
   productId?: string;
+  bundleId?: string;
 }
 
 export interface Product {
@@ -24,6 +25,14 @@ export interface Product {
   price: number;
   stock: number;
   tags: string[];
+}
+
+export interface ProductBundle {
+  id: string;
+  name: string;
+  productIds: string[];
+  bundlePrice: number;
+  stock: number;
 }
 
 export type DiscountType = 'percentage' | 'fixed' | 'bundle';
@@ -56,6 +65,10 @@ export interface ProductSaleRecord {
   remaining: number;
 }
 
+export interface BundleSaleRecord {
+  sold: number;
+}
+
 export interface SimulationResult {
   timestamp: number;
   hour: number;
@@ -65,6 +78,7 @@ export interface SimulationResult {
   cost: number;
   profit: number;
   productSales: Record<string, ProductSaleRecord>;
+  bundleSales: Record<string, BundleSaleRecord>;
   conversionRate: number;
 }
 
@@ -74,6 +88,7 @@ export interface AppState {
   activeTab: ActiveTab;
   stallItems: StallItem[];
   products: Product[];
+  bundles: ProductBundle[];
   discountRules: DiscountRule[];
   selectedScene: Scene | null;
   simulationResults: SimulationResult[];
@@ -88,6 +103,9 @@ export interface AppState {
   removeStallItem: (id: string) => void;
   clearStallItems: () => void;
   updateProduct: (id: string, updates: Partial<Product>) => void;
+  addBundle: (bundle: ProductBundle) => void;
+  updateBundle: (id: string, updates: Partial<ProductBundle>) => void;
+  removeBundle: (id: string) => void;
   addDiscountRule: (rule: DiscountRule) => void;
   updateDiscountRule: (id: string, updates: Partial<DiscountRule>) => void;
   removeDiscountRule: (id: string) => void;

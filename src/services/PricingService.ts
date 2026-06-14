@@ -1,4 +1,4 @@
-import type { Product, DiscountRule } from '@/types';
+import type { Product, DiscountRule, ProductBundle } from '@/types';
 
 export class PricingService {
   static calculateGrossProfit(product: Product): number {
@@ -34,10 +34,83 @@ export class PricingService {
     return (bundleSets * rule.bundleCount + remainder) * price;
   }
 
+  static getBundleTotalPrice(bundle: ProductBundle, products: Product[]): number {
+    let total = 0;
+    bundle.productIds.forEach((pid) => {
+      const product = products.find((p) => p.id === pid);
+      if (product) {
+        total += product.price;
+      }
+    });
+    return Math.round(total * 100) / 100;
+  }
+
+  static getBundleTotalCost(bundle: ProductBundle, products: Product[]): number {
+    let total = 0;
+    bundle.productIds.forEach((pid) => {
+      const product = products.find((p) => p.id === pid);
+      if (product) {
+        total += product.cost;
+      }
+    });
+    return Math.round(total * 100) / 100;
+  }
+
+  static getBundleDiscountAmount(bundle: ProductBundle, products: Product[]): number {
+    const totalPrice = this.getBundleTotalPrice(bundle, products);
+    return Math.round((totalPrice - bundle.bundlePrice) * 100) / 100;
+  }
+
+  static getBundleSavingsPercentage(bundle: ProductBundle, products: Product[]): number {
+    const totalPrice = this.getBundleTotalPrice(bundle, products);
+    if (totalPrice === 0) return 0;
+    return Math.round(((totalPrice - bundle.bundlePrice) / totalPrice) * 10000) / 100;
+  }
+
+  static calculateDiscountedPriceForProducts(
+    productIds: string[],
+    products: Product[],
+    discountRules: DiscountRule[]
+  ): number {
+    let total = 0;
+    productIds.forEach((pid) => {
+      const product = products.find((p) => p.id === pid);
+      if (product) {
+        let price = product.price;
+        discountRules.forEach((rule) => {
+          if (rule.type !== 'bundle') {
+            price = this.applyDiscount(price, rule);
+          }
+        });
+        total += price;
+      }
+    });
+    return Math.round(total * 100) / 100;
+  }
+
+  static getBestPriceForBundle(
+    bundle: ProductBundle,
+    products: Product[],
+    discountRules: DiscountRule[]
+  ): { price: number; viaBundle: boolean } {
+    const bundlePrice = bundle.bundlePrice;
+    const discountedPrice = this.calculateDiscountedPriceForProducts(
+      bundle.productIds,
+      products,
+      discountRules
+    );
+    if (bundlePrice <= discountedPrice) {
+      return { price: bundlePrice, viaBundle: true };
+    }
+    return { price: discountedPrice, viaBundle: false };
+  }
+
   static calculateTotalRevenue(
     products: Product[],
     soldQuantities: Record<string, number>,
-    discounts: DiscountRule[] = []
+    discounts: DiscountRule[] = [],
+    bundles: ProductBundle[] = [],
+    soldBundles: Record<string, number> = {}
   ): { revenue: number; cost: number; profit: number } {
     let revenue = 0;
     let cost = 0;
@@ -58,6 +131,17 @@ export class PricingService {
       });
 
       revenue += itemRevenue;
+    });
+
+    Object.entries(soldBundles).forEach(([bundleId, qty]) => {
+      const bundle = bundles.find((b) => b.id === bundleId);
+      if (!bundle) return;
+
+      const bundleCost = this.getBundleTotalCost(bundle, products);
+      cost += bundleCost * qty;
+
+      const bestDeal = this.getBestPriceForBundle(bundle, products, discounts);
+      revenue += bestDeal.price * qty;
     });
 
     return {

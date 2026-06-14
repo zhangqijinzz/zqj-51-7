@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AppState, StallItem, Product, DiscountRule, Scene, SimulationResult, ActiveTab } from '@/types';
+import type { AppState, StallItem, Product, ProductBundle, DiscountRule, Scene, SimulationResult, ActiveTab } from '@/types';
 import { defaultProducts } from '@/data/products';
 import { defaultDiscountRules, defaultStallItems } from '@/data/materials';
 import { scenes } from '@/data/scenes';
@@ -16,6 +16,7 @@ function loadPersistedState() {
     return {
       stallItems: state.stallItems || defaultStallItems,
       products: state.products || defaultProducts,
+      bundles: state.bundles || [],
       discountRules: state.discountRules || defaultDiscountRules,
       selectedScene: scene,
       simulationHours: state.simulationHours ?? 4,
@@ -38,6 +39,7 @@ function debouncedSave(state: AppState) {
     const data = {
       stallItems: state.stallItems,
       products: state.products,
+      bundles: state.bundles,
       discountRules: state.discountRules,
       selectedSceneId: state.selectedScene?.id,
       simulationHours: state.simulationHours,
@@ -57,6 +59,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
   activeTab: 'setup',
   stallItems: persisted?.stallItems || defaultStallItems,
   products: persisted?.products || defaultProducts,
+  bundles: persisted?.bundles || [],
   discountRules: persisted?.discountRules || defaultDiscountRules,
   selectedScene: persisted?.selectedScene || scenes[0],
   simulationResults: [],
@@ -93,6 +96,23 @@ export const useAppStore = create<AppState>()((set, get) => ({
       products: state.products.map((p) =>
         p.id === id ? { ...p, ...updates } : p
       ),
+    })),
+
+  addBundle: (bundle: ProductBundle) =>
+    set((state) => ({
+      bundles: [...state.bundles, bundle],
+    })),
+
+  updateBundle: (id: string, updates: Partial<ProductBundle>) =>
+    set((state) => ({
+      bundles: state.bundles.map((b) =>
+        b.id === id ? { ...b, ...updates } : b
+      ),
+    })),
+
+  removeBundle: (id: string) =>
+    set((state) => ({
+      bundles: state.bundles.filter((b) => b.id !== id),
     })),
 
   addDiscountRule: (rule: DiscountRule) =>
@@ -134,6 +154,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
     set({
       stallItems: defaultStallItems,
       products: defaultProducts,
+      bundles: [],
       discountRules: defaultDiscountRules,
       selectedScene: scenes[0],
       simulationResults: [],
@@ -149,6 +170,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
     const data = {
       stallItems: state.stallItems,
       products: state.products,
+      bundles: state.bundles,
       discountRules: state.discountRules,
       selectedSceneId: state.selectedScene?.id,
       simulationHours: state.simulationHours,
@@ -184,6 +206,7 @@ if (typeof window !== 'undefined') {
     const data = {
       stallItems: state.stallItems,
       products: state.products,
+      bundles: state.bundles,
       discountRules: state.discountRules,
       selectedSceneId: state.selectedScene?.id,
       simulationHours: state.simulationHours,

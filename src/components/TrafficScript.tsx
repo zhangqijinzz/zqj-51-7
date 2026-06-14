@@ -8,6 +8,7 @@ import type { Scene, SimulationResult } from '@/types';
 export default function TrafficScript() {
   const {
     products,
+    bundles,
     stallItems,
     selectedScene,
     setSelectedScene,
@@ -46,6 +47,7 @@ export default function TrafficScript() {
 
     const results = TrafficSimulation.runSimulation(
       products,
+      bundles,
       stallItems,
       selectedScene,
       discountRules,

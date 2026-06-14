@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import type { StallItem, StallItemType } from '@/types';
+import type { StallItem, StallItemType, Product } from '@/types';
 import { useAppStore } from '@/store/useAppStore';
 
 interface Props {
@@ -14,6 +14,8 @@ export default function StallCanvas({ onAddItem }: Props) {
     setSelectedItemId,
     updateStallItem,
     removeStallItem,
+    bundles,
+    products,
   } = useAppStore();
 
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -123,6 +125,38 @@ export default function StallCanvas({ onAddItem }: Props) {
             )}
           </div>
         )}
+
+        {item.type === 'bundle' && (() => {
+          const bundle = bundles.find((b) => b.id === item.bundleId);
+          const bundleProducts = bundle
+            ? bundle.productIds
+                .map((pid) => products.find((p) => p.id === pid))
+                .filter(Boolean) as Product[]
+            : [];
+          return (
+            <div className="w-full h-full bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl border-2 border-purple-200 flex flex-col items-center justify-center shadow-md hover:shadow-lg transition-shadow p-2">
+              <div className="flex items-center gap-0.5 mb-1">
+                {bundleProducts.slice(0, 3).map((p) => (
+                  <span key={p.id} className="text-xl">{p.emoji}</span>
+                ))}
+                {bundleProducts.length > 3 && (
+                  <span className="text-xs text-gray-500">+{bundleProducts.length - 3}</span>
+                )}
+              </div>
+              <p className="text-[10px] font-medium text-gray-700 truncate w-full text-center">{item.name}</p>
+              {item.price !== undefined && (
+                <div className="flex items-center gap-1 mt-0.5">
+                  <span className="text-xs font-bold text-purple-600">¥{item.price}</span>
+                  {bundle && (
+                    <span className="text-[9px] bg-red-500 text-white px-1 rounded">
+                      省{Math.round(((bundleProducts.reduce((s, p) => s + p.price, 0) - item.price) / bundleProducts.reduce((s, p) => s + p.price, 0)) * 100)}%
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {item.type === 'signboard' && (
           <div

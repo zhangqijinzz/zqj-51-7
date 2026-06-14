@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Package, Signpost, Lightbulb, Tag } from 'lucide-react';
-import type { StallItemType, Product, StallItem } from '@/types';
+import { Package, Signpost, Lightbulb, Tag, Gift } from 'lucide-react';
+import type { StallItemType, Product, StallItem, ProductBundle } from '@/types';
 import { signboards, lightstrips, pricetags } from '@/data/materials';
 import { useAppStore } from '@/store/useAppStore';
+import { PricingService } from '@/services/PricingService';
 
 const categories: { id: StallItemType; label: string; icon: typeof Package }[] = [
   { id: 'product', label: '商品', icon: Package },
+  { id: 'bundle', label: '套装', icon: Gift },
   { id: 'signboard', label: '招牌', icon: Signpost },
   { id: 'lightstrip', label: '灯带', icon: Lightbulb },
   { id: 'pricetag', label: '价签', icon: Tag },
@@ -18,6 +20,7 @@ interface Props {
 export default function MaterialLibrary({ onAddToCanvas }: Props) {
   const [activeCategory, setActiveCategory] = useState<StallItemType>('product');
   const products = useAppStore((s) => s.products);
+  const bundles = useAppStore((s) => s.bundles);
 
   const handleDragStart = (e: React.DragEvent, data: Record<string, unknown>, type: StallItemType) => {
     e.dataTransfer.setData('application/json', JSON.stringify({ ...data, type }));
@@ -56,6 +59,77 @@ export default function MaterialLibrary({ onAddToCanvas }: Props) {
           <div className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-green-400 opacity-0 group-hover:opacity-100 transition-opacity" />
         </div>
       ))}
+    </div>
+  );
+
+  const renderBundles = () => (
+    <div className="space-y-2">
+      {bundles.length === 0 && (
+        <div className="text-center py-8 text-gray-400">
+          <p className="text-3xl mb-2">🎁</p>
+          <p className="text-xs">暂无套装</p>
+          <p className="text-[10px] mt-1">前往「定价」页面创建</p>
+        </div>
+      )}
+      {bundles.map((bundle: ProductBundle) => {
+        const savings = PricingService.getBundleSavingsPercentage(bundle, products);
+        const bundleProducts = bundle.productIds
+          .map((pid) => products.find((p) => p.id === pid))
+          .filter(Boolean) as Product[];
+        return (
+          <div
+            key={bundle.id}
+            draggable
+            onDragStart={(e) => handleDragStart(e, {
+              name: bundle.name,
+              emoji: '🎁',
+              bundleId: bundle.id,
+              price: bundle.bundlePrice,
+              width: 120,
+              height: 90,
+            }, 'bundle')}
+            onClick={() => onAddToCanvas({
+              name: bundle.name,
+              emoji: '🎁',
+              bundleId: bundle.id,
+              price: bundle.bundlePrice,
+              width: 120,
+              height: 90,
+            }, 'bundle')}
+            className="group relative bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl p-3 border-2 border-purple-100 hover:border-purple-400 transition-all cursor-grab active:cursor-grabbing hover:shadow-lg hover:-translate-y-0.5"
+          >
+            <div className="flex items-center gap-2 mb-2">
+              <div className="flex -space-x-1">
+                {bundleProducts.slice(0, 3).map((p, idx) => (
+                  <span
+                    key={p.id}
+                    className="text-lg"
+                    style={{ zIndex: bundleProducts.length - idx }}
+                  >
+                    {p.emoji}
+                  </span>
+                ))}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-bold text-gray-800 truncate">{bundle.name}</p>
+                <p className="text-[10px] text-purple-600 font-medium">{bundleProducts.length} 件套装</p>
+              </div>
+            </div>
+            <div className="flex items-center justify-between">
+              <div className="flex items-baseline gap-1">
+                <span className="text-sm font-bold text-purple-600">¥{bundle.bundlePrice}</span>
+                <span className="text-[10px] text-gray-400 line-through">
+                  ¥{PricingService.getBundleTotalPrice(bundle, products)}
+                </span>
+              </div>
+              <span className="text-[10px] bg-red-500 text-white px-1.5 py-0.5 rounded-full font-medium">
+                省{savings}%
+              </span>
+            </div>
+            <div className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-purple-400 opacity-0 group-hover:opacity-100 transition-opacity" />
+          </div>
+        );
+      })}
     </div>
   );
 
@@ -129,6 +203,7 @@ export default function MaterialLibrary({ onAddToCanvas }: Props) {
       <div className="flex-1 overflow-y-auto p-4">
         <p className="text-xs text-gray-400 mb-3">点击或拖拽添加到画布</p>
         {activeCategory === 'product' && renderProducts()}
+        {activeCategory === 'bundle' && renderBundles()}
         {activeCategory === 'signboard' && renderMaterials(signboards, 'signboard')}
         {activeCategory === 'lightstrip' && renderMaterials(lightstrips, 'lightstrip')}
         {activeCategory === 'pricetag' && renderMaterials(pricetags, 'pricetag')}

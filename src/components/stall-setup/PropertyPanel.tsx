@@ -70,6 +70,7 @@ export default function PropertyPanel() {
               类型：
               {{
                 product: '商品',
+                bundle: '套装',
                 signboard: '招牌',
                 lightstrip: '灯带',
                 pricetag: '价签',

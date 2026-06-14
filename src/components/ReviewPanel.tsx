@@ -31,7 +31,7 @@ export default function ReviewPanel() {
   const discountImpact = useMemo(() => {
     if (discountRules.length === 0 || simulationResults.length === 0) return null;
 
-    let totalSold: Record<string, number> = {};
+    const totalSold: Record<string, number> = {};
     simulationResults.forEach((r) => {
       Object.entries(r.productSales).forEach(([pid, sale]) => {
         totalSold[pid] = (totalSold[pid] || 0) + sale.sold;
